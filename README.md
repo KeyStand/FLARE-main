@@ -1,103 +1,61 @@
-# FLARE_main User Guide
+# FLARE
 
-`FLARE_main` provides two entry points:
+Code accompanying **From Last-Layer to Cross-Layer: One-Shot Joint Classifier Reconstruction for Federated Learning**.
 
-- `main_text.py`: text task, using AG News and BERT to extract multi-layer features and perform FLARE joint reconstruction
-- `main_img.py`: image task, using image data and CNN-style backbones to extract multi-layer features and perform FLARE joint reconstruction
+**Accepted to the Main Technical Track of AAAI 2027 (AAAI-27).**
 
-## 1. Text Task
+FLARE reconstructs a classifier after federated training using features from multiple layers of a frozen backbone. Clients compute local feature statistics, including cross-layer terms. The server aggregates these statistics and solves a joint ridge regression problem with adaptive cross-layer coupling.
 
-### Run
+## Getting started
 
-```bash
-python main_text.py
-```
-
-### Key Arguments
-
-- `--model_name`: pretrained text model name, default `bert-base-uncased`
-- `--cache_dir`: Hugging Face cache directory
-- `--device`: execution device, default `cuda`
-- `--batch_size`: batch size
-- `--workers`: number of data loader workers
-- `--max_length`: maximum text length
-- `--num_clients`: number of clients
-- `--dirichlet_alpha`: Dirichlet parameter for client data partitioning
-- `--pooling`: feature pooling method, default `cls`
-- `--seed`: random seed
-
-### Dependencies
-
-The text task typically requires:
-
-- `datasets`
-- `transformers`
-- `torch`
-- `numpy`
-
-## 2. Image Task
-
-### Run
+Clone the repository and install the dependencies in your Python environment.
 
 ```bash
-python main_img.py
+git clone https://github.com/KeyStand/FLARE.git
+cd FLARE
+python -m pip install torch torchvision numpy datasets transformers
 ```
 
-### Key Arguments
+The examples use `cuda:0`. Set `--device cpu` to run without a GPU. If you run out of memory, lower `--batch_size`.
 
-- `--dataset`: image dataset name
-- `--model` or related model arguments: choose the backbone network
-- `--checkpoint`: path to the model weights to load
-- `--device`: execution device
-- `--batch_size`: batch size
-- `--workers`: number of data loader workers
-- `--num_clients`: number of clients
-- `--dirichlet_alpha`: client data partition parameter
-- `--ridge_reg`: Ridge regularization coefficient
-- `--seed`: random seed
+### Image classification on CIFAR-10
 
-### Dependencies
+```bash
+python main_img.py --download --device cuda:0
+```
 
-The image task typically requires:
+The script loads the bundled FedAvg-trained MobileNetV2 checkpoint and the saved client partition from [`FL_TaskInfo/`](FL_TaskInfo/). It downloads CIFAR-10 into `./data` when needed. Remove `--download` if CIFAR-10 is already available in the selected `--data_dir`.
 
-- `torch`
-- `numpy`
-- `datasets` if a Hugging Face dataset is used
-- the corresponding vision model definition and checkpoint
+The script reports the loaded global model's test accuracy, the FLARE adaptive joint ridge accuracy, and the improvement in percentage points. Use `--checkpoint` to supply another compatible MobileNetV2 checkpoint and `--ridge_reg` to set the ridge regularization coefficient.
 
-## 3. Output Description
+### Text classification on AG News
 
-Both tasks print two main metrics:
+```bash
+python main_text.py --device cuda:0 --batch_size 32
+```
 
-- `Original joint classification accuracy`: joint Ridge result before FLARE adaptive cross-layer shrinkage is applied
-- `FLARE joint classification accuracy`: joint reconstruction result after FLARE is applied
+The script loads `bert-base-uncased` and AG News through Hugging Face, caches them in `./data/hf_cache`, and generates a Dirichlet client partition. Use `--cache_dir` to select a different cache. Use `--num_clients`, `--dirichlet_alpha`, and `--seed` to control the partition. The final line reports FLARE joint classification accuracy.
 
-## 4. Usage Tips
+Both entry points use layers 1–4 for reconstruction. Use `python main_img.py --help` or `python main_text.py --help` for the full list of arguments.
 
-- Make sure the selected `device` is available, especially `cuda`
-- Make sure the dataset can be downloaded or is already cached in `cache_dir`
-- If you use a local checkpoint, verify that the path is correct
-- If you only want a quick smoke test, start with a smaller `num_clients` and `batch_size`
+## Repository layout
 
-## 5. FAQ
+| Path | Contents |
+| --- | --- |
+| [`main_img.py`](main_img.py) | CIFAR-10 reconstruction and evaluation |
+| [`main_text.py`](main_text.py) | AG News reconstruction and evaluation |
+| [`algorithm/`](algorithm/) | Feature extraction, statistics aggregation, and classifier reconstruction |
+| [`models/`](models/) | MobileNetV2 model definition |
+| [`FL_TaskInfo/`](FL_TaskInfo/) | Saved CIFAR-10 client indices and FedAvg checkpoint |
 
-### Q1. Why does it still report missing dependencies after installation?
+## Citation
 
-Check whether the current Python environment matches the one where the dependencies were installed.
-
-### Q2. Why does the image task report that the checkpoint cannot be found?
-
-Pass `--checkpoint` explicitly on the command line, or verify that the default path contains the expected weights file.
-
-### Q3. Why does the text task need to download data from the internet?
-
-Because it uses the Hugging Face `ag_news` dataset by default; if it is not cached locally, it will be downloaded on first run.
-
-## 6. High-Level Workflow
-
-1. Load the dataset
-2. Partition client data using a Dirichlet distribution
-3. Extract multi-layer features
-4. Compute per-layer and cross-layer second-order statistics
-5. Build the joint Ridge classifier
-6. Report the original and FLARE joint classification accuracies
+```bibtex
+@inproceedings{liu2027flare,
+  title     = {From Last-Layer to Cross-Layer: One-Shot Joint Classifier Reconstruction for Federated Learning},
+  author    = {Liu, Zhenyan and Zhang, Hua and Gao, Haoran and Zhou, Huiyu and
+               Shen, Zongliang and Li, Qi and Zhu, Hongliang and Wang, Yongji and Tian, Zian},
+  booktitle = {Proceedings of the AAAI Conference on Artificial Intelligence},
+  year      = {2027}
+}
+```
